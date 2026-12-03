@@ -1,0 +1,1417 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Erkennst du Phishing?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
+
+<style>
+/* ---------- Tokens: light (bare :root = complete palette) ---------- */
+:root {
+  --ground:      #eef0f4;
+  --shell:       #f6f7f9;
+  --surface:     #ffffff;
+  --surface-alt: #f2f4f7;
+  --ink:         #15181d;
+  --ink-2:       #3d444f;
+  --muted:       #6a7280;
+  --faint:       #98a0ad;
+  --hairline:    #e2e5ea;
+  --hairline-2:  #d3d8e0;
+
+  --accent:      #2f4a7d;
+  --accent-ink:  #ffffff;
+  --accent-soft: #e7ecf6;
+
+  --phish:       #b4342c;
+  --phish-soft:  #fbeceb;
+  --legit:       #1f7a5a;
+  --legit-soft:  #e6f3ee;
+  --warn:        #a8700f;
+  --warn-soft:   #fbf1de;
+  --on-strong-ink: #ffffff;
+
+  --shadow:      0 1px 2px rgba(21,24,29,.06), 0 8px 24px -12px rgba(21,24,29,.18);
+  --shadow-lift: 0 2px 4px rgba(21,24,29,.08), 0 24px 48px -20px rgba(21,24,29,.28);
+
+  --sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --serif: "IBM Plex Serif", Georgia, serif;
+
+  --rail: 13.5rem;
+  --list: 21rem;
+}
+
+/* ---------- Tokens: dark via OS (un-stamped document) ---------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground:      #0d0f13;
+    --shell:       #14171d;
+    --surface:     #1a1e25;
+    --surface-alt: #21262f;
+    --ink:         #e7eaef;
+    --ink-2:       #c2c8d2;
+    --muted:       #99a2b0;
+    --faint:       #6e7684;
+    --hairline:    #272c35;
+    --hairline-2:  #343b47;
+
+    --accent:      #7d9ad6;
+    --accent-ink:  #10151f;
+    --accent-soft: #1e2736;
+
+    --phish:       #e8827a;
+    --phish-soft:  #2c1d1c;
+    --legit:       #6cc3a1;
+    --legit-soft:  #16261f;
+    --warn:        #d9a84a;
+    --warn-soft:   #281f10;
+    --on-strong-ink: #10151f;
+
+    --shadow:     0 1px 2px rgba(0,0,0,.5), 0 8px 24px -12px rgba(0,0,0,.7);
+    --shadow-lift: 0 2px 4px rgba(0,0,0,.5), 0 24px 48px -20px rgba(0,0,0,.8);
+  }
+}
+
+/* ---------- Tokens: dark via explicit choice ---------- */
+:root[data-theme="dark"] {
+  --ground:      #0d0f13;
+  --shell:       #14171d;
+  --surface:     #1a1e25;
+  --surface-alt: #21262f;
+  --ink:         #e7eaef;
+  --ink-2:       #c2c8d2;
+  --muted:       #99a2b0;
+  --faint:       #6e7684;
+  --hairline:    #272c35;
+  --hairline-2:  #343b47;
+
+  --accent:      #7d9ad6;
+  --accent-ink:  #10151f;
+  --accent-soft: #1e2736;
+
+  --phish:       #e8827a;
+  --phish-soft:  #2c1d1c;
+  --legit:       #6cc3a1;
+  --legit-soft:  #16261f;
+  --warn:        #d9a84a;
+  --warn-soft:   #281f10;
+  --on-strong-ink: #10151f;
+
+  --shadow:     0 1px 2px rgba(0,0,0,.5), 0 8px 24px -12px rgba(0,0,0,.7);
+  --shadow-lift: 0 2px 4px rgba(0,0,0,.5), 0 24px 48px -20px rgba(0,0,0,.8);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+button { font: inherit; color: inherit; cursor: pointer; }
+
+:where(button, [tabindex], a):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* =========================================================
+   SCREEN 1 — Prognose
+   ========================================================= */
+.intro {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 2.5rem 1.25rem;
+}
+.intro-card {
+  width: min(44rem, 100%);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 4px;
+  box-shadow: var(--shadow);
+  padding: clamp(1.75rem, 4vw, 3.25rem);
+}
+.eyebrow {
+  font-family: var(--mono);
+  font-size: .72rem;
+  font-weight: 500;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.intro h1 {
+  font-family: var(--serif);
+  font-size: clamp(2rem, 5.5vw, 3.1rem);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -.02em;
+  text-wrap: balance;
+  margin: .6rem 0 0;
+}
+.intro .lede {
+  max-width: 34em;
+  color: var(--ink-2);
+  margin: 1.1rem 0 0;
+  font-size: 1.0625rem;
+}
+.briefing {
+  margin: 1.75rem 0 0;
+  padding: 1.1rem 1.25rem;
+  background: var(--surface-alt);
+  border-left: 2px solid var(--hairline-2);
+  border-radius: 0 3px 3px 0;
+  font-size: .9375rem;
+  color: var(--ink-2);
+}
+.briefing b { color: var(--ink); font-weight: 600; }
+
+.predict { margin-top: 2.25rem; }
+.predict-q {
+  font-weight: 600;
+  font-size: 1.0625rem;
+  text-wrap: balance;
+}
+.predict-row {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  margin-top: 1.1rem;
+  flex-wrap: wrap;
+}
+.predict-val {
+  font-family: var(--mono);
+  font-size: 2.75rem;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+  min-width: 3.4ch;
+}
+.predict-val span { font-size: 1.125rem; color: var(--muted); font-weight: 400; }
+.slider-wrap { flex: 1 1 16rem; min-width: 12rem; }
+input[type=range] {
+  -webkit-appearance: none; appearance: none;
+  width: 100%; height: 2rem; background: transparent; cursor: pointer; margin: 0;
+}
+input[type=range]::-webkit-slider-runnable-track {
+  height: 4px; background: var(--hairline-2); border-radius: 2px;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 20px; height: 20px; margin-top: -8px;
+  background: var(--accent); border: 3px solid var(--surface);
+  border-radius: 50%; box-shadow: 0 0 0 1px var(--hairline-2);
+}
+input[type=range]::-moz-range-track { height: 4px; background: var(--hairline-2); border-radius: 2px; }
+input[type=range]::-moz-range-thumb {
+  width: 20px; height: 20px; background: var(--accent);
+  border: 3px solid var(--surface); border-radius: 50%; box-shadow: 0 0 0 1px var(--hairline-2);
+}
+.ticks {
+  display: flex; justify-content: space-between;
+  font-family: var(--mono); font-size: .7rem; color: var(--faint);
+  padding: 0 .3rem;
+}
+
+.btn {
+  border: 1px solid transparent;
+  background: var(--accent);
+  color: var(--accent-ink);
+  padding: .7rem 1.4rem;
+  border-radius: 3px;
+  font-weight: 600;
+  font-size: .9375rem;
+  transition: filter .15s ease, opacity .15s ease;
+}
+.btn:hover:not(:disabled) { filter: brightness(1.1); }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+.intro-actions { margin-top: 2.25rem; display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.intro-note { font-size: .8125rem; color: var(--faint); }
+
+/* =========================================================
+   SCREEN 2 — Mail client
+   ========================================================= */
+.app { display: none; height: 100vh; flex-direction: column; background: var(--shell); }
+.app.on { display: flex; }
+
+.topbar {
+  display: flex; align-items: center; gap: 1rem;
+  padding: .55rem 1rem;
+  background: var(--accent);
+  color: var(--accent-ink);
+  flex: 0 0 auto;
+}
+.brand {
+  font-family: var(--mono);
+  font-weight: 600;
+  letter-spacing: .13em;
+  font-size: .78rem;
+  text-transform: uppercase;
+  opacity: .95;
+}
+.brand-dot {
+  display: inline-block; width: .5rem; height: .5rem;
+  background: currentColor; border-radius: 1px; margin-right: .5rem;
+  vertical-align: .05em;
+}
+.topbar-search {
+  flex: 1 1 auto; max-width: 24rem;
+  background: rgba(255,255,255,.14);
+  border: 1px solid rgba(255,255,255,.18);
+  border-radius: 3px;
+  padding: .3rem .6rem;
+  font-size: .8125rem;
+  color: var(--accent-ink);
+  opacity: .72;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+.topbar-user {
+  margin-left: auto; font-size: .8125rem; opacity: .9;
+  display: flex; align-items: center; gap: .55rem;
+}
+.avatar {
+  width: 1.65rem; height: 1.65rem; border-radius: 50%;
+  background: rgba(255,255,255,.22);
+  display: grid; place-items: center;
+  font-size: .7rem; font-weight: 600; letter-spacing: .02em;
+}
+
+.panes {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: var(--rail) var(--list) minmax(0, 1fr);
+  min-height: 0;
+}
+
+/* --- rail --- */
+.rail {
+  background: var(--shell);
+  border-right: 1px solid var(--hairline);
+  padding: 1rem .75rem;
+  display: flex; flex-direction: column; gap: 1.5rem;
+  overflow-y: auto;
+}
+.folders { display: flex; flex-direction: column; gap: 1px; }
+.folder {
+  display: flex; align-items: center; gap: .55rem;
+  padding: .4rem .6rem; border-radius: 3px;
+  font-size: .875rem; color: var(--ink-2);
+}
+.folder.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.folder .count {
+  margin-left: auto; font-family: var(--mono);
+  font-size: .75rem; font-variant-numeric: tabular-nums; color: var(--faint);
+}
+.folder.active .count { color: var(--accent); }
+.ico { width: 1rem; height: 1rem; flex: 0 0 auto; opacity: .75; }
+.folder.active .ico { opacity: 1; }
+
+.progress-box {
+  margin-top: auto;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 3px;
+  padding: .85rem;
+}
+.progress-label {
+  font-family: var(--mono); font-size: .68rem; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--faint);
+}
+.progress-count {
+  font-family: var(--mono); font-size: 1.5rem; font-weight: 600;
+  font-variant-numeric: tabular-nums; line-height: 1.2;
+}
+.progress-count em { font-style: normal; color: var(--faint); font-size: .95rem; font-weight: 400; }
+.pips { display: flex; gap: 3px; margin: .5rem 0 .75rem; }
+.pip { flex: 1; height: 4px; border-radius: 1px; background: var(--hairline-2); }
+.pip.done { background: var(--accent); }
+.progress-box .btn { width: 100%; padding: .55rem 1rem; font-size: .875rem; }
+.progress-hint { font-size: .75rem; color: var(--faint); margin-top: .55rem; line-height: 1.35; }
+
+/* --- list --- */
+.list {
+  background: var(--surface);
+  border-right: 1px solid var(--hairline);
+  overflow-y: auto;
+  min-width: 0;
+}
+.list-head {
+  position: sticky; top: 0; z-index: 2;
+  background: var(--surface);
+  border-bottom: 1px solid var(--hairline);
+  padding: .7rem .9rem;
+  display: flex; align-items: baseline; gap: .6rem;
+}
+.list-head h2 { margin: 0; font-size: .9375rem; font-weight: 600; }
+.list-head .sub { font-family: var(--mono); font-size: .72rem; color: var(--faint); margin-left: auto; }
+
+.row {
+  width: 100%; text-align: left; background: none; border: 0;
+  border-bottom: 1px solid var(--hairline);
+  padding: .7rem .9rem .75rem;
+  display: block; position: relative;
+}
+.row:hover { background: var(--surface-alt); }
+.row.sel { background: var(--accent-soft); }
+.row.sel::before {
+  content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--accent);
+}
+.row-top { display: flex; align-items: baseline; gap: .5rem; }
+.row-from { font-weight: 600; font-size: .875rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row.unread .row-from::after {
+  content: ""; display: inline-block; width: .4rem; height: .4rem;
+  background: var(--accent); border-radius: 50%; margin-left: .45rem; vertical-align: .08em;
+}
+.row-date { margin-left: auto; font-family: var(--mono); font-size: .7rem; color: var(--faint); flex: 0 0 auto; }
+.row-subj {
+  display: block;
+  font-size: .875rem; margin-top: .1rem;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.row.unread .row-subj { font-weight: 600; }
+.row-snip {
+  display: block;
+  font-size: .8125rem; color: var(--muted); margin-top: .15rem;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.row-chip { display: block; margin-top: .45rem; }
+.chip {
+  display: inline-flex; align-items: center; gap: .35rem;
+  font-family: var(--mono); font-size: .68rem; font-weight: 500;
+  letter-spacing: .06em; text-transform: uppercase;
+  padding: .18rem .45rem; border-radius: 2px;
+}
+.chip.p { background: var(--phish-soft); color: var(--phish); }
+.chip.e { background: var(--legit-soft); color: var(--legit); }
+.chip.n { background: var(--surface-alt); color: var(--faint); }
+
+/* --- reader --- */
+.reader {
+  display: flex; flex-direction: column;
+  background: var(--surface);
+  min-width: 0; min-height: 0;
+}
+.reader-scroll { flex: 1 1 auto; overflow-y: auto; min-height: 0; }
+.mail-head {
+  padding: 1.5rem clamp(1rem, 3vw, 2.25rem) 1.1rem;
+  border-bottom: 1px solid var(--hairline);
+}
+.mail-subject {
+  font-size: clamp(1.15rem, 2.2vw, 1.5rem);
+  font-weight: 600; letter-spacing: -.01em;
+  margin: 0 0 .9rem; text-wrap: balance;
+}
+.mail-meta { display: grid; grid-template-columns: auto 1fr; gap: .25rem .9rem; font-size: .8125rem; }
+.mail-meta dt {
+  font-family: var(--mono); font-size: .7rem; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--faint); padding-top: .15rem;
+}
+.mail-meta dd { margin: 0; color: var(--ink-2); min-width: 0; overflow-wrap: anywhere; }
+.mail-meta .addr { font-family: var(--mono); font-size: .78rem; color: var(--muted); }
+.attach {
+  margin-top: .9rem; display: inline-flex; align-items: center; gap: .5rem;
+  border: 1px solid var(--hairline-2); border-radius: 3px;
+  padding: .4rem .65rem; font-size: .8125rem; background: var(--surface-alt);
+}
+.attach .nm { font-weight: 500; }
+.attach .sz { font-family: var(--mono); font-size: .72rem; color: var(--faint); }
+
+.mail-body {
+  padding: clamp(1.25rem, 3vw, 2.25rem);
+  max-width: 44rem;
+}
+.mail-body p { margin: 0 0 .9rem; }
+.mail-body p:last-child { margin-bottom: 0; }
+
+/* in-mail rendering kit */
+.m-brand {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 1rem; padding: .8rem 1rem; border-radius: 3px 3px 0 0;
+  background: var(--m-bg, var(--accent)); color: var(--m-fg, #fff);
+  margin-bottom: 1.4rem;
+}
+.m-brand .logo { font-weight: 700; letter-spacing: -.01em; font-size: 1.0625rem; }
+.m-brand .tag { font-size: .75rem; opacity: .85; }
+.m-crude {
+  border: 2px solid var(--m-bg, var(--phish)); border-radius: 0;
+  background: var(--surface);
+}
+.m-btn {
+  display: inline-block; margin: .4rem 0 1.2rem;
+  background: var(--m-bg, var(--accent)); color: var(--m-fg, #fff);
+  padding: .65rem 1.3rem; border-radius: 3px;
+  font-weight: 600; font-size: .9375rem; text-decoration: none;
+}
+.m-small { font-size: .78rem; color: var(--muted); line-height: 1.45; }
+.m-rule { border: 0; border-top: 1px solid var(--hairline); margin: 1.4rem 0; }
+.m-sig { font-size: .875rem; color: var(--ink-2); }
+.m-quote {
+  border-left: 2px solid var(--hairline-2); padding-left: .9rem;
+  margin: 1.2rem 0 0; color: var(--muted); font-size: .875rem;
+}
+.m-quote p { margin-bottom: .6rem; }
+.m-code {
+  font-family: var(--mono); font-size: 1.5rem; font-weight: 600;
+  letter-spacing: .18em; padding: .6rem .9rem; display: inline-block;
+  background: var(--surface-alt); border: 1px solid var(--hairline); border-radius: 3px;
+  margin: .3rem 0 1rem;
+}
+.lnk {
+  color: var(--accent); text-decoration: underline;
+  text-underline-offset: 2px; cursor: pointer;
+}
+.m-btn.lnk { color: var(--m-fg, #fff); text-decoration: none; }
+
+/* verdict toolbar */
+.verdict-bar {
+  flex: 0 0 auto;
+  border-top: 1px solid var(--hairline);
+  background: var(--surface-alt);
+  padding: .8rem clamp(1rem, 3vw, 2.25rem);
+  display: flex; align-items: center; gap: .7rem; flex-wrap: wrap;
+}
+.verdict-q {
+  font-size: .875rem; font-weight: 600; margin-right: auto;
+}
+.verdict-q small { display: block; font-weight: 400; color: var(--muted); font-size: .78rem; }
+.vbtn {
+  border: 1px solid var(--hairline-2); background: var(--surface);
+  padding: .55rem 1.1rem; border-radius: 3px; font-weight: 600; font-size: .875rem;
+  display: inline-flex; align-items: center; gap: .45rem;
+  transition: background .12s ease, border-color .12s ease, color .12s ease;
+}
+.vbtn:hover { border-color: var(--ink-2); }
+.vbtn.on { color: var(--on-strong-ink); }
+.vbtn.on[data-v="p"] { background: var(--phish); border-color: var(--phish); }
+.vbtn.on[data-v="e"] { background: var(--legit); border-color: var(--legit); }
+
+.statusbar {
+  flex: 0 0 auto;
+  border-top: 1px solid var(--hairline);
+  background: var(--shell);
+  padding: .35rem clamp(1rem, 3vw, 2.25rem);
+  font-family: var(--mono); font-size: .72rem; color: var(--muted);
+  min-height: 1.75rem;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+.statusbar .k { color: var(--faint); }
+
+.back-btn { display: none; }
+
+/* =========================================================
+   SCREEN 3 — Auflösung
+   ========================================================= */
+.reveal { display: none; padding: clamp(1.5rem, 5vw, 4.5rem) 1.25rem 5rem; }
+.reveal.on { display: block; }
+.wrap { width: min(54rem, 100%); margin: 0 auto; }
+
+.verdict-head h1 {
+  font-family: var(--serif); font-weight: 600;
+  font-size: clamp(2.1rem, 6vw, 3.4rem); line-height: 1.05;
+  letter-spacing: -.025em; margin: .5rem 0 0; text-wrap: balance;
+}
+.verdict-lede {
+  font-family: var(--serif); font-size: clamp(1.0625rem, 2vw, 1.3rem);
+  line-height: 1.55; color: var(--ink-2); max-width: 32em; margin: 1.1rem 0 0;
+}
+
+.scoreboard {
+  margin: 2.5rem 0 0;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 1px; background: var(--hairline);
+  border: 1px solid var(--hairline); border-radius: 3px; overflow: hidden;
+}
+.sb-cell { background: var(--surface); padding: 1.1rem 1.2rem; }
+.sb-cell .lbl {
+  font-family: var(--mono); font-size: .68rem; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--faint);
+}
+.sb-cell .num {
+  font-family: var(--mono); font-size: 2.3rem; font-weight: 600;
+  font-variant-numeric: tabular-nums; line-height: 1.1; margin-top: .35rem;
+}
+.sb-cell .num em { font-style: normal; font-size: 1rem; font-weight: 400; color: var(--faint); }
+.sb-cell .note { font-size: .78rem; color: var(--muted); margin-top: .2rem; }
+.sb-cell.hi .num { color: var(--accent); }
+
+.breakdown { margin: 2.75rem 0 0; }
+.bd-title {
+  font-family: var(--mono); font-size: .72rem; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--faint);
+  padding-bottom: .6rem; border-bottom: 1px solid var(--hairline);
+}
+.bd-row {
+  display: grid; grid-template-columns: minmax(0,1fr) auto;
+  gap: .4rem 1rem; align-items: baseline;
+  padding: 1rem 0; border-bottom: 1px solid var(--hairline);
+}
+.bd-name { font-weight: 600; font-size: .9375rem; }
+.bd-desc { font-size: .8125rem; color: var(--muted); margin-top: .15rem; max-width: 42em; }
+.bd-score {
+  font-family: var(--mono); font-size: 1.0625rem; font-weight: 600;
+  font-variant-numeric: tabular-nums; grid-row: 1 / span 2; align-self: center;
+}
+.bar { grid-column: 1 / -1; height: 5px; background: var(--hairline); border-radius: 2px; overflow: hidden; display: flex; }
+.bar i { display: block; height: 100%; }
+.bar i.ok { background: var(--legit); }
+.bar i.no { background: var(--phish); }
+
+.rules { margin: 3rem 0 0; }
+.rules h2 {
+  font-family: var(--serif); font-size: 1.6rem; font-weight: 600;
+  letter-spacing: -.015em; margin: 0 0 1.2rem;
+}
+.rule {
+  display: grid; grid-template-columns: 2.1rem minmax(0,1fr);
+  gap: 0 .9rem; padding: .7rem 0; border-top: 1px solid var(--hairline);
+}
+.rule .n {
+  font-family: var(--mono); font-size: .8125rem; font-weight: 600;
+  color: var(--accent); padding-top: .1rem;
+}
+.rule .h { font-weight: 500; font-size: .9375rem; max-width: 44em; }
+
+.mails-review { margin: 3.25rem 0 0; }
+.mails-review > h2 {
+  font-family: var(--serif); font-size: 1.6rem; font-weight: 600;
+  letter-spacing: -.015em; margin: 0 0 1.2rem;
+}
+.rv {
+  background: var(--surface); border: 1px solid var(--hairline);
+  border-radius: 3px; margin-bottom: .6rem; overflow: hidden;
+}
+.rv-head {
+  padding: .85rem 1rem; display: grid;
+  grid-template-columns: 1.6rem minmax(0,1fr) auto; gap: .2rem .75rem;
+  align-items: center;
+}
+.rv-mark {
+  grid-row: 1 / span 2; width: 1.6rem; height: 1.6rem; border-radius: 50%;
+  display: grid; place-items: center; font-size: .8rem; font-weight: 700;
+}
+.rv-mark.ok { background: var(--legit-soft); color: var(--legit); }
+.rv-mark.no { background: var(--phish-soft); color: var(--phish); }
+.rv-subj { font-weight: 600; font-size: .875rem; min-width: 0; }
+.rv-from { font-family: var(--mono); font-size: .72rem; color: var(--muted); overflow-wrap: anywhere; }
+.rv-tags { grid-row: 1 / span 2; display: flex; gap: .35rem; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.tag {
+  font-family: var(--mono); font-size: .66rem; font-weight: 500;
+  letter-spacing: .06em; text-transform: uppercase;
+  padding: .18rem .42rem; border-radius: 2px; white-space: nowrap;
+}
+.tag.truth-p { background: var(--phish-soft); color: var(--phish); }
+.tag.truth-e { background: var(--legit-soft); color: var(--legit); }
+.tag.lvl-1 { background: var(--surface-alt); color: var(--muted); }
+.tag.lvl-2 { background: var(--warn-soft); color: var(--warn); }
+.tag.lvl-3 { background: var(--phish-soft); color: var(--phish); }
+.rv-body {
+  padding: .9rem 1rem 1rem 3.35rem;
+  border-top: 1px solid var(--hairline);
+}
+.rv-body ul { margin: 0; padding-left: 1.1rem; font-size: .875rem; color: var(--ink-2); }
+.rv-body li { margin-bottom: .25rem; }
+.rv-body li:last-child { margin-bottom: 0; }
+.rv-wrong {
+  margin: 0 0 .5rem; font-size: .8125rem; font-weight: 600; color: var(--phish);
+}
+.rv-kicker {
+  margin: .6rem 0 0; font-size: .8125rem; color: var(--muted);
+  max-width: 46em; line-height: 1.45;
+}
+.rv-body code {
+  font-family: var(--mono); font-size: .8rem;
+  background: var(--surface-alt); padding: .1rem .3rem; border-radius: 2px;
+  overflow-wrap: anywhere;
+}
+.nothing {
+  margin: 0; font-family: var(--serif); font-style: italic;
+  font-size: 1rem; color: var(--phish);
+}
+.reveal-actions { margin: 3rem 0 0; display: flex; gap: .8rem; flex-wrap: wrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+
+/* =========================================================
+   Narrow screens — list/reader become stacked views
+   ========================================================= */
+@media (max-width: 62rem) {
+  :root { --rail: 0; --list: 0; }
+  .app.on { height: 100vh; }
+  .panes { grid-template-columns: minmax(0, 1fr); }
+  .rail { display: none; }
+  .list { border-right: 0; }
+  .panes[data-view="list"] .reader { display: none; }
+  .panes[data-view="mail"] .list { display: none; }
+  .back-btn {
+    display: inline-flex; align-items: center; gap: .4rem;
+    background: none; border: 0; color: var(--accent);
+    font-size: .8125rem; font-weight: 600; padding: .55rem clamp(1rem, 3vw, 2.25rem);
+    border-bottom: 1px solid var(--hairline);
+  }
+  .mobile-bar {
+    display: flex; align-items: center; gap: .75rem;
+    padding: .6rem .9rem; background: var(--shell);
+    border-bottom: 1px solid var(--hairline);
+  }
+  .mobile-bar .progress-count { font-size: 1rem; }
+  .mobile-bar .pips { margin: 0; flex: 1 1 auto; }
+  .mobile-bar .btn { padding: .45rem .9rem; font-size: .8125rem; }
+  .statusbar { display: none; }
+  .verdict-q { flex: 1 1 100%; margin-bottom: .2rem; }
+  .vbtn { flex: 1 1 8rem; justify-content: center; }
+}
+@media (min-width: 62.0625rem) {
+  .mobile-bar { display: none; }
+}
+</style>
+</head>
+<body>
+<!-- ============================ SCREEN 1 ============================ -->
+<section class="intro" id="intro">
+  <div class="intro-card">
+    <p class="eyebrow">Medienkompetenz · Übung 1</p>
+    <h1>Erkennst du Phishing?</h1>
+    <p class="lede">
+      Zehn E-Mails, manche Betrug, manche echt. Sortiere <b>alle zehn</b> ein –
+      aufgelöst wird erst danach.
+    </p>
+
+    <div class="briefing">
+      Du bist <b>Noah Keller</b>, 10. Klasse. Praktikumsbewerbung läuft, Online-Banking
+      bei der Sparkasse, Steam, Netflix mit der Familie.
+    </div>
+
+    <div class="predict">
+      <p class="predict-q">Vorher geschätzt: Wie viele der zehn hast du richtig?</p>
+      <div class="predict-row">
+        <div class="predict-val"><span id="predVal">7</span><span>/10</span></div>
+        <div class="slider-wrap">
+          <label class="sr" for="pred">Deine Prognose: richtige Antworten von 10</label>
+          <input type="range" id="pred" min="0" max="10" step="1" value="7">
+          <div class="ticks"><span>0</span><span>5</span><span>10</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="intro-actions">
+      <button class="btn" id="start">Postfach öffnen</button>
+      <span class="intro-note">Wird am Ende mit deinem Ergebnis verglichen.</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ SCREEN 2 ============================ -->
+<div class="app" id="app">
+  <header class="topbar">
+    <div class="brand"><span class="brand-dot"></span>Mailkontor</div>
+    <div class="topbar-search" aria-hidden="true">Postfach durchsuchen</div>
+    <div class="topbar-user">
+      <span class="avatar">NK</span>
+      <span>noah.keller@gymnasium-westpark.de</span>
+    </div>
+  </header>
+
+  <div class="panes" id="panes" data-view="list">
+    <nav class="rail">
+      <div class="folders">
+        <div class="folder active">
+          <svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1.5 4.5h13v8h-13z"/><path d="M1.5 4.5 8 9l6.5-4.5"/></svg>
+          Posteingang <span class="count" id="inboxCount">10</span>
+        </div>
+        <div class="folder">
+          <svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 13 14 3M2 3h5M2 3v5"/></svg>
+          Gesendet <span class="count">42</span>
+        </div>
+        <div class="folder">
+          <svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 1.5 14.5 13H1.5z"/><path d="M8 6v3.2M8 11h.01"/></svg>
+          Spam <span class="count">3</span>
+        </div>
+        <div class="folder">
+          <svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 5.5h10l-.8 9H3.8z"/><path d="M1.5 5.5h13M6 3h4"/></svg>
+          Papierkorb <span class="count">7</span>
+        </div>
+      </div>
+
+      <div class="progress-box">
+        <p class="progress-label">Bewertet</p>
+        <p class="progress-count"><span id="doneNum">0</span><em> / 10</em></p>
+        <div class="pips" id="pips" aria-hidden="true"></div>
+        <button class="btn" id="solve" disabled>Auflösen</button>
+        <p class="progress-hint" id="hint">Bewerte alle 10 E-Mails, um aufzulösen.</p>
+      </div>
+    </nav>
+
+    <section class="list" aria-label="Nachrichtenliste">
+      <div class="mobile-bar">
+        <p class="progress-count"><span class="doneNumM">0</span><em> / 10</em></p>
+        <div class="pips pipsM" aria-hidden="true"></div>
+        <button class="btn solveM" disabled>Auflösen</button>
+      </div>
+      <div class="list-head">
+        <h2>Posteingang</h2>
+        <span class="sub" id="listSub">10 ungelesen</span>
+      </div>
+      <div id="rows"></div>
+    </section>
+
+    <section class="reader" aria-label="Leseansicht">
+      <button class="back-btn" id="back">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9.5 3.5 5 8l4.5 4.5"/></svg>
+        Posteingang
+      </button>
+      <div class="reader-scroll" id="readerScroll"></div>
+      <div class="verdict-bar" id="vbar"></div>
+      <div class="statusbar" id="status"><span class="k">Tipp:</span> Zeige mit der Maus auf einen Link, um das echte Ziel zu sehen.</div>
+    </section>
+  </div>
+</div>
+
+<!-- ============================ SCREEN 3 ============================ -->
+<section class="reveal" id="reveal">
+  <div class="wrap" id="revealContent"></div>
+</section>
+
+<script>
+"use strict";
+
+/* ------------------------------------------------------------------
+   Die zehn Nachrichten.
+   truth:  "p" = Phishing, "e" = echt
+   level:  1 = offensichtlich, 2 = schwer, 3 = praktisch unerkennbar
+   group:  "obvious" | "pro" | "real"  (für die Auswertung)
+------------------------------------------------------------------- */
+const MAILS = [
+{
+  id: 1, truth: "p", level: 1, group: "obvious",
+  from: "Sparkasse Sicherheitscenter",
+  addr: "sicherheit@sparkasse-kundencenter.de-verify.info",
+  to: "noah.keller@gymnasium-westpark.de",
+  date: "Di, 07:12", dateFull: "Dienstag, 07:12",
+  subject: "Wichtig: Ihr Konto wurde vorübergehend gesperrt!",
+  snippet: "Sehr geehrter Kunde, wir haben eine ungewöhnliche Aktivität in Ihrem Konto festgestellt…",
+  brand: "#c0101a",
+  body: `
+    <div class="m-brand m-crude" style="--m-bg:#c0101a">
+      <span class="logo">Sparkasse</span>
+      <span class="tag">Sicherheitscenter</span>
+    </div>
+    <p>Sehr geehrter Kunde,</p>
+    <p>wir haben eine <b>ungewöhnliche Aktivität</b> in Ihrem Konto festgestellt. Aus Sicherheitsgründen
+    wurde Ihr Online-Banking Zugang vorübergehend <b>gesperrt</b>.</p>
+    <p>Um Ihr Konto wieder zu entsperren, müssen Sie Ihre Daten innerhalb von <b>24 Stunden</b> bestätigen.
+    Andernfalls wird Ihr Konto dauerhaft geschlossen und eine Gebühr von 29,90 EUR wird fällig.</p>
+    <p><span class="lnk m-btn" data-href="https://de-verify.info/sparkasse/login.php?id=8812" style="--m-bg:#c0101a">Konto jetzt entsperren</span></p>
+    <p class="m-small">Diese Nachricht wurde automatisch generiert. Bitte antworten nicht Sie auf diese E-Mail.</p>
+    <hr class="m-rule">
+    <p class="m-sig">Mit freundlichen Grüßen<br>Ihr Sparkasse Sicherheits-Team</p>`,
+  why: [
+    "Absender ist <code>de-verify.info</code>, nicht <code>sparkasse.de</code>",
+    "Link führt auf eine fremde Domain",
+    "„Sehr geehrter Kunde“, 24-Stunden-Frist, Gebührendrohung, Sprachfehler"
+  ]
+},
+{
+  id: 2, truth: "e", level: 2, group: "real",
+  from: "Steam Support",
+  addr: "noreply@steampowered.com",
+  to: "noah.keller@gymnasium-westpark.de",
+  date: "Di, 07:41", dateFull: "Dienstag, 07:41",
+  subject: "Ihr Steam-Zugangscode: 7K4QBX",
+  snippet: "Hier ist der Steam Guard Code, den du zum Anmelden brauchst…",
+  brand: "#1b2838",
+  body: `
+    <div class="m-brand" style="--m-bg:#1b2838">
+      <span class="logo">STEAM</span>
+      <span class="tag">Kontosicherheit</span>
+    </div>
+    <p>Hallo <b>noah_k_04</b>,</p>
+    <p>hier ist der Steam Guard Code, den du zum Anmelden brauchst:</p>
+    <p class="m-code">7K4QBX</p>
+    <p>Dieser Code wurde für eine Anmeldung angefordert von:</p>
+    <p class="m-small">
+      Standort: Jakarta, Indonesien<br>
+      Browser: Chrome auf Windows<br>
+      Zeitpunkt: 07:41 (UTC+1)
+    </p>
+    <hr class="m-rule">
+    <p class="m-small"><b>Du hast das nicht angefordert?</b> Dann gib diesen Code niemandem.
+    Jemand kennt möglicherweise dein Passwort. Ändere es in den Kontoeinstellungen.</p>
+    <p class="m-sig">Das Steam Support-Team</p>`,
+  why: [
+    "Echte Domain <code>steampowered.com</code>",
+    "Kein Link, keine Frist, keine Datenabfrage – die Mail will nichts von dir"
+  ],
+  kicker: "Echt, aber ein Alarm: Jemand loggt sich gerade mit <em>deinem</em> Passwort ein. Nur die Zwei-Faktor-Abfrage hält ihn auf. Code niemandem geben, Passwort ändern."
+},
+{
+  id: 3, truth: "p", level: 3, group: "pro",
+  from: "Microsoft 365",
+  addr: "no-reply@sharepointonline.com",
+  to: "noah.keller@gymnasium-westpark.de",
+  date: "Di, 08:03", dateFull: "Dienstag, 08:03",
+  subject: "Ihr Kennwort für gymnasium-westpark.de läuft in 2 Tagen ab",
+  snippet: "Hallo Noah Keller, das Kennwort für Ihr Schulkonto läuft am 03.12. ab…",
+  brand: "#0067b8",
+  body: `
+    <div class="m-brand" style="--m-bg:#0067b8">
+      <span class="logo">Microsoft 365</span>
+      <span class="tag">Gymnasium Westpark</span>
+    </div>
+    <p>Hallo <b>Noah Keller</b>,</p>
+    <p>das Kennwort für Ihr Schulkonto <b>noah.keller@gymnasium-westpark.de</b> läuft am
+    <b>Donnerstag, 03.12.</b> ab. Danach verlieren Sie den Zugriff auf Teams, OneDrive
+    und Ihre Kursmaterialien, bis Sie ein neues Kennwort festgelegt haben.</p>
+    <p>Wenn Sie Ihr bisheriges Kennwort weiter verwenden möchten, können Sie es hier
+    für 365 Tage verlängern:</p>
+    <p><span class="lnk m-btn" data-href="https://login.microsoftonline.com.sso-verify-eu.net/westpark/renew?u=noah.keller" style="--m-bg:#0067b8">Kennwort beibehalten</span></p>
+    <p class="m-small">Oder legen Sie ein neues Kennwort fest:
+    <span class="lnk" data-href="https://login.microsoftonline.com.sso-verify-eu.net/westpark/reset">Kennwort ändern</span></p>
+    <hr class="m-rule">
+    <p class="m-small">Diese Nachricht wurde von Ihrer IT-Abteilung konfiguriert.<br>
+    Microsoft Ireland Operations Ltd., One Microsoft Place, Dublin 18, Irland</p>`,
+  why: [
+    "Nur das Link-Ziel verrät sie: <code>login.microsoftonline.com<b>.sso-verify-eu.net</b></code>. Domain von <b>rechts</b> lesen – Eigentümer ist <code>sso-verify-eu.net</code>",
+    "Der Absender <code>sharepointonline.com</code> ist eine <em>echte</em> Microsoft-Domain. SPF, DKIM und DMARC bestehen",
+    "Sonst nichts: richtiger Name, richtige Schuladresse, fehlerfreies Deutsch"
+  ],
+  kicker: "Am Handy wird das Link-Ziel meist gar nicht angezeigt."
+},
+{
+  id: 4, truth: "p", level: 1, group: "obvious",
+  from: "DHL Paket",
+  addr: "service@dhl-paket-tracking.info",
+  to: "noah.keller@gymnasium-westpark.de",
+  date: "Di, 08:19", dateFull: "Dienstag, 08:19",
+  subject: "Ihr Paket konnte nicht zugestellt werden – 2,99 € offen",
+  snippet: "Ihre Sendung 00340434161094011 wartet im Verteilzentrum. Es fehlen noch Zollgebühren…",
+  brand: "#d40511",
+  body: `
+    <div class="m-brand m-crude" style="--m-bg:#ffcc00;--m-fg:#d40511">
+      <span class="logo">DHL</span>
+      <span class="tag">Sendungsverfolgung</span>
+    </div>
+    <p>Guten Tag,</p>
+    <p>Ihre Sendung <b>00340434161094011</b> wartet in unserem Verteilzentrum.
+    Die Zustellung konnte nicht abgeschlossen werden, da noch <b>Zollgebühren in Höhe von 2,99 €</b>
+    offen sind.</p>
+    <p>Bitte begleichen Sie den Betrag innerhalb von <b>48 Stunden</b>, sonst wird Ihr Paket
+    an den Absender zurückgeschickt.</p>
+    <p><span class="lnk m-btn" data-href="http://dhl-paket-tracking.info/zoll/zahlung?s=00340434161094011" style="--m-bg:#ffcc00;--m-fg:#d40511">Jetzt 2,99 € bezahlen</span></p>
+    <p class="m-small">DHL Paket GmbH · Sendungsnummer: 00340434161094011</p>`,
+  why: [
+    "Absender ist <code>dhl-paket-tracking.info</code>",
+    "2,99 € prüft keiner nach – Ziel sind die Kartendaten",
+    "Zoll und Paketdienste kassieren nie über einen Mail-Link"
+  ]
+},
+{
+  id: 5, truth: "e", level: 1, group: "real",
+  from: "IServ Gymnasium Westpark",
+  addr: "noreply@gymnasium-westpark.de",
+  to: "noah.keller@gymnasium-westpark.de",
+  date: "Di, 08:26", dateFull: "Dienstag, 08:26",
+  subject: "[IServ] Neue Nachricht von Frau Neumann",
+  snippet: "Du hast eine neue Nachricht in IServ erhalten. Melde dich an, um sie zu lesen.",
+  brand: "#2f4a7d",
+  body: `
+    <div class="m-brand" style="--m-bg:#3a6b35">
+      <span class="logo">IServ</span>
+      <span class="tag">Gymnasium Westpark</span>
+    </div>
+    <p>Hallo Noah Keller,</p>
+    <p>du hast eine neue Nachricht in IServ erhalten.</p>
+    <p class="m-small">
+      Von: Katrin Neumann (Klassenleitung 10b)<br>
+      Betreff: Terminverschiebung Elternsprechtag<br>
+      Erhalten: 08:26
+    </p>
+    <p>Den Inhalt der Nachricht findest du nach der Anmeldung in deinem IServ-Postfach:</p>
+    <p><span class="lnk" data-href="https://gymnasium-westpark.de/iserv/mail">gymnasium-westpark.de/iserv/mail</span></p>
+    <hr class="m-rule">
+    <p class="m-small">Du erhältst diese Benachrichtigung, weil in deinen IServ-Einstellungen
+    die E-Mail-Weiterleitung für neue Nachrichten aktiv ist. Diese Einstellung kannst du
+    in IServ unter „Benachrichtigungen“ ändern.</p>`,
+  why: [
+    "Absender und Link-Ziel liegen beide auf <code>gymnasium-westpark.de</code>",
+    "Verlangt nichts; der Inhalt steht absichtlich nicht in der Mail"
+  ]
+},
+{
+  id: 6, truth: "p", level: 3, group: "pro",
+  from: "Carla Beckmann",
+  addr: "c.beckmann@mediadesign-krause.de",
+  to: "noah.keller@gymnasium-westpark.de",
+  date: "Di, 09:02", dateFull: "Dienstag, 09:02",
+  subject: "AW: AW: Praktikumsplatz März – Unterlagen",
+  snippet: "Hallo Noah, anbei wie besprochen die Praktikumsvereinbarung zum Unterschreiben…",
+  brand: "#2f4a7d",
+  attachment: { name: "Praktikumsvereinbarung_Keller.pdf", size: "412 KB" },
+  body: `
+    <p>Hallo Noah,</p>
+    <p>anbei wie besprochen die Praktikumsvereinbarung zum Unterschreiben.
+    Bitte einmal von deinen Eltern und von Frau Neumann gegenzeichnen lassen und
+    bis Freitag zurück an mich.</p>
+    <p>Der Starttermin am 09. März passt bei uns weiterhin. Zieh dir am ersten Tag
+    bitte nichts Weißes an, wir arbeiten im Siebdruck. :)</p>
+    <p>Viele Grüße<br>Carla Beckmann</p>
+    <p class="m-sig">
+      <b>Carla Beckmann</b> · Ausbildungsbetreuung<br>
+      mediadesign krause GmbH · Hafenstraße 14 · 44137 Dortmund<br>
+      Tel. 0231 4409-28 · c.beckmann@mediadesign-krause.de
+    </p>
+    <div class="m-quote">
+      <p>Am Mo., 30.11. um 16:44 schrieb Noah Keller:</p>
+      <p>Hallo Frau Beckmann,<br>
+      vielen Dank für die Zusage! Dann plane ich den 09. März als ersten Tag ein.
+      Was brauchen Sie noch von mir für die Unterlagen?</p>
+      <p>Viele Grüße<br>Noah Keller</p>
+      <p>&gt; Am Mo., 30.11. um 11:20 schrieb Carla Beckmann:<br>
+      &gt; Hallo Herr Keller, wir können Ihnen den Praktikumsplatz im März anbieten…</p>
+    </div>`,
+  why: [],
+  nothing: true,
+  kicker: "Carla Beckmanns Konto wurde gekapert. Echte Person, echte Domain, echter Verlauf, erwarteter Anhang – in Wahrheit <code>.pdf.htm</code> mit gefälschter Login-Seite. Nur ein Anruf unter der bekannten Nummer hätte das aufgedeckt."
+},
+{
+  id: 7, truth: "e", level: 3, group: "real",
+  from: "PayPal",
+  addr: "service@paypal.de",
+  to: "noah.keller@gymnasium-westpark.de",
+  date: "Di, 09:35", dateFull: "Dienstag, 09:35",
+  subject: "Wir haben Ihr Konto vorübergehend eingeschränkt",
+  snippet: "Hallo Noah Keller, uns ist eine ungewöhnliche Aktivität in Ihrem Konto aufgefallen…",
+  brand: "#003087",
+  body: `
+    <div class="m-brand" style="--m-bg:#003087">
+      <span class="logo">PayPal</span>
+      <span class="tag">Kontoservice</span>
+    </div>
+    <p>Hallo <b>Noah Keller</b>,</p>
+    <p>uns ist eine ungewöhnliche Aktivität in Ihrem PayPal-Konto aufgefallen.
+    Zu Ihrem Schutz haben wir einige Funktionen vorübergehend eingeschränkt.</p>
+    <p>Was Sie tun müssen: Melden Sie sich wie gewohnt in Ihrem PayPal-Konto an und
+    öffnen Sie das Mitteilungscenter. Dort finden Sie die betroffene Zahlung und können
+    sie bestätigen oder ablehnen.</p>
+    <p><span class="lnk m-btn" data-href="https://www.paypal.com/de/signin" style="--m-bg:#003087">Zum Mitteilungscenter</span></p>
+    <p class="m-small">Sie können diese Seite auch erreichen, indem Sie <b>paypal.de</b> selbst
+    in Ihrem Browser eingeben und sich anmelden. Wir werden Sie in einer E-Mail
+    niemals nach Ihrem Passwort, Ihrer PIN oder vollständigen Kontodaten fragen.</p>
+    <hr class="m-rule">
+    <p class="m-small">PayPal (Europe) S.à r.l. et Cie, S.C.A., 22–24 Boulevard Royal, L-2449 Luxembourg</p>`,
+  why: [
+    "Absender <code>paypal.de</code>, Link-Ziel <code>paypal.com</code>",
+    "Voller Name, keine Stundenfrist, nennt einen zweiten Weg ohne Link"
+  ],
+  kicker: "Echt – und benutzt jede Formulierung, die wir als Phishing-Merkmal lernen. Genau deshalb funktioniert Phishing."
+},
+{
+  id: 8, truth: "p", level: 1, group: "obvious",
+  from: "Amazon Prime Rewards",
+  addr: "gewinn@amaz0n-prime-rewards.net",
+  to: "undisclosed-recipients:;",
+  date: "Di, 09:58", dateFull: "Dienstag, 09:58",
+  subject: "🎉 Glückwunsch! Du wurdest für ein iPhone 17 Pro ausgewählt",
+  snippet: "Du bist einer von 10 Gewinnern unserer Dezember-Verlosung! Nur noch 14 Minuten…",
+  brand: "#ff9900",
+  body: `
+    <div class="m-brand m-crude" style="--m-bg:#ff9900;--m-fg:#111">
+      <span class="logo">amaz0n rewards</span>
+      <span class="tag">DEZEMBER-VERLOSUNG</span>
+    </div>
+    <p style="font-size:1.2rem;font-weight:700">🎉🎉 HERZLICHEN GLÜCKWUNSCH!! 🎉🎉</p>
+    <p>Du bist einer von <b>10 Gewinnern</b> unserer Dezember-Verlosung und hast ein
+    <b>iPhone 17 Pro (256 GB)</b> gewonnen!!!</p>
+    <p>Um dein Geschenk zu beanspruchen, musst du nur noch die Versandkosten von
+    <b>1,95 €</b> bezahlen. Beeile dich – dein Gewinn verfällt in:</p>
+    <p style="font-family:var(--mono);font-size:1.4rem;font-weight:600;color:#c0101a">00 : 14 : 06</p>
+    <p><span class="lnk m-btn" data-href="http://amaz0n-prime-rewards.net/claim/iphone17?ref=mail-de-442" style="--m-bg:#ff9900;--m-fg:#111">GEWINN JETZT ABHOLEN →</span></p>
+    <p class="m-small">Sie erhalten diese Email weil Sie sich für unseren Newsletter angemeldet haben.
+    Zum abmelden klicken Sie <span class="lnk" data-href="http://amaz0n-prime-rewards.net/unsub?confirm=1">hier</span>.</p>`,
+  why: [
+    "<code>amaz0n</code> mit einer Null, Endung <code>.net</code>",
+    "Du hast an keinem Gewinnspiel teilgenommen",
+    "1,95 € „Versand“ ist eine Abo-Falle; auch der Abmelde-Link führt zum Angreifer"
+  ]
+},
+{
+  id: 9, truth: "e", level: 2, group: "real",
+  from: "Netflix",
+  addr: "info@mailer.netflix.com",
+  to: "noah.keller@gymnasium-westpark.de",
+  date: "Di, 10:14", dateFull: "Dienstag, 10:14",
+  subject: "Deine Zahlung konnte nicht verarbeitet werden",
+  snippet: "Hallo Noah, bei der letzten Abbuchung ist etwas schiefgelaufen. Aktualisiere deine…",
+  brand: "#e50914",
+  body: `
+    <div class="m-brand" style="--m-bg:#141414;--m-fg:#e50914">
+      <span class="logo">NETFLIX</span>
+      <span class="tag" style="color:#bbb">Zahlungsinformation</span>
+    </div>
+    <p>Hallo Noah,</p>
+    <p>bei der letzten Abbuchung für dein Netflix-Abo ist etwas schiefgelaufen.
+    Deine Bank hat die Zahlung abgelehnt.</p>
+    <p>Dein Konto bleibt bis zum <b>08.12.</b> aktiv. Damit es danach weiterläuft,
+    aktualisiere bitte deine Zahlungsmethode in den Kontoeinstellungen.</p>
+    <p><span class="lnk m-btn" data-href="https://www.netflix.com/youraccount" style="--m-bg:#e50914">Konto aktualisieren</span></p>
+    <p>Du brauchst nichts zu tun, wenn du deine Zahlungsmethode in der Zwischenzeit
+    schon geändert hast.</p>
+    <hr class="m-rule">
+    <p class="m-small">Fragen? Besuche das Hilfe-Center oder ruf uns an unter 0800 724 7021.<br>
+    Diese E-Mail wurde an noah.keller@gymnasium-westpark.de gesendet, weil diese Adresse
+    zu einem Netflix-Konto gehört.</p>`,
+  why: [
+    "<code>mailer.netflix.com</code> ist eine echte Unterdomain. Zusätze <b>vor</b> dem Namen sind normal, <b>hinter</b> ihm gefährlich",
+    "Link-Ziel <code>netflix.com</code>, keine Kartendaten in der Mail, Frist Tage statt Stunden"
+  ]
+},
+{
+  id: 10, truth: "p", level: 3, group: "pro",
+  from: "Sekretariat Gymnasium Westpark",
+  addr: "sekretariat@gymnasium-westpark.de",
+  to: "klasse-10b@gymnasium-westpark.de",
+  date: "Di, 10:31", dateFull: "Dienstag, 10:31",
+  subject: "Einverständniserklärung Klassenfahrt Prag – bitte bis Mittwoch",
+  snippet: "Liebe Schülerinnen und Schüler der 10b, für die Klassenfahrt nach Prag fehlen uns noch…",
+  brand: "#2f4a7d",
+  body: `
+    <p>Liebe Schülerinnen und Schüler der 10b,</p>
+    <p>für die Klassenfahrt nach <b>Prag (16.–20. März)</b> fehlen uns noch einige
+    Einverständniserklärungen. Da wir die Buchung am Donnerstag abschließen müssen,
+    haben wir das Formular dieses Jahr digital angelegt.</p>
+    <p>Bitte füllt es <b>bis Mittwoch, 18 Uhr</b> aus. Ihr meldet euch dort kurz mit
+    euren IServ-Zugangsdaten an, damit wir die Angaben eurem Konto zuordnen können:</p>
+    <p><span class="lnk m-btn" data-href="https://docs.google.com/forms/d/e/1FAIpQLSd8kV_westpark-10b-prag/viewform" style="--m-bg:#3a6b35">Zum Formular</span></p>
+    <p>Wer die Erklärung schon auf Papier abgegeben hat, muss nichts weiter tun.</p>
+    <p class="m-sig">
+      Mit freundlichen Grüßen<br>
+      <b>H. Albrecht</b> · Sekretariat<br>
+      Gymnasium Westpark · Westparkallee 3 · 44137 Dortmund<br>
+      Tel. 0231 5020-0
+    </p>`,
+  why: [
+    "Der Link geht auf <code>docs.google.com</code> – eine echte Google-Domain. Der Domain-Check versagt hier vollständig",
+    "Absender und Signatur stehen auf der Schulwebsite; das Formular fragt nach dem IServ-Passwort"
+  ],
+  kicker: "Einzige Regel, die hier greift: Kein echtes Formular fragt nach deinem Passwort."
+}
+];
+
+/* ------------------------------------------------------------------ */
+const state = { answers: {}, read: {}, sel: null, pred: 7, revealed: false };
+
+const $  = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+
+const intro = $("#intro"), app = $("#app"), reveal = $("#reveal");
+const panes = $("#panes"), rows = $("#rows");
+const readerScroll = $("#readerScroll"), vbar = $("#vbar"), statusbar = $("#status");
+
+/* ---------- Screen 1 ---------- */
+const pred = $("#pred");
+pred.addEventListener("input", () => { $("#predVal").textContent = pred.value; });
+$("#start").addEventListener("click", () => {
+  state.pred = Number(pred.value);
+  intro.style.display = "none";
+  app.classList.add("on");
+  select(MAILS[0].id);
+  if (window.matchMedia("(max-width: 62rem)").matches) panes.dataset.view = "list";
+});
+
+/* ---------- list ---------- */
+function answeredCount() { return Object.keys(state.answers).length; }
+
+function renderList() {
+  rows.innerHTML = "";
+  for (const m of MAILS) {
+    const a = state.answers[m.id];
+    const btn = document.createElement("button");
+    btn.className = "row" + (state.sel === m.id ? " sel" : "") + (state.read[m.id] ? "" : " unread");
+    btn.setAttribute("aria-current", state.sel === m.id ? "true" : "false");
+    btn.innerHTML = `
+      <span class="row-top">
+        <span class="row-from">${esc(m.from)}</span>
+        <span class="row-date">${m.date}</span>
+      </span>
+      <span class="row-subj">${esc(m.subject)}</span>
+      <span class="row-snip">${esc(m.snippet)}</span>
+      <span class="row-chip">${
+        a === "p" ? '<span class="chip p">Phishing</span>'
+        : a === "e" ? '<span class="chip e">Echt</span>'
+        : '<span class="chip n">Nicht bewertet</span>'}</span>`;
+    btn.addEventListener("click", () => {
+      select(m.id);
+      if (window.matchMedia("(max-width: 62rem)").matches) panes.dataset.view = "mail";
+    });
+    rows.appendChild(btn);
+  }
+  const unread = MAILS.filter((m) => !state.read[m.id]).length;
+  $("#listSub").textContent = unread ? `${unread} ungelesen` : `${MAILS.length} Nachrichten`;
+  $("#inboxCount").textContent = unread || MAILS.length;
+}
+
+function renderProgress() {
+  const n = answeredCount();
+  $("#doneNum").textContent = n;
+  $$(".doneNumM").forEach((el) => (el.textContent = n));
+  const pipsHtml = MAILS.map((m) => `<span class="pip${state.answers[m.id] ? " done" : ""}"></span>`).join("");
+  $("#pips").innerHTML = pipsHtml;
+  $$(".pipsM").forEach((el) => (el.innerHTML = pipsHtml));
+  const ready = n === MAILS.length;
+  $("#solve").disabled = !ready;
+  $$(".solveM").forEach((b) => (b.disabled = !ready));
+  $("#hint").textContent = ready
+    ? "Alle bewertet. Du kannst Antworten noch ändern – oder auflösen."
+    : `Noch ${MAILS.length - n} ${MAILS.length - n === 1 ? "E-Mail" : "E-Mails"} zu bewerten.`;
+}
+
+/* ---------- reader ---------- */
+function select(id) {
+  state.sel = id;
+  state.read[id] = true;
+  const m = MAILS.find((x) => x.id === id);
+
+  readerScroll.innerHTML = `
+    <div class="mail-head">
+      <h1 class="mail-subject">${esc(m.subject)}</h1>
+      <dl class="mail-meta">
+        <dt>Von</dt><dd>${esc(m.from)} <span class="addr">&lt;${esc(m.addr)}&gt;</span></dd>
+        <dt>An</dt><dd class="addr">${esc(m.to)}</dd>
+        <dt>Datum</dt><dd>${esc(m.dateFull)}</dd>
+      </dl>
+      ${m.attachment ? `
+      <div class="attach">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
+          <path d="M3.5 2.5h6L12.5 5.5v8h-9z"/><path d="M9.5 2.5v3h3"/></svg>
+        <span class="nm">${esc(m.attachment.name)}</span>
+        <span class="sz">${esc(m.attachment.size)}</span>
+      </div>` : ""}
+    </div>
+    <div class="mail-body">${m.body}</div>`;
+
+  readerScroll.scrollTop = 0;
+  wireLinks();
+  renderVerdictBar(m);
+  renderList();
+}
+
+function wireLinks() {
+  readerScroll.querySelectorAll(".lnk").forEach((el) => {
+    el.setAttribute("role", "link");
+    el.tabIndex = 0;
+    const show = () => {
+      statusbar.innerHTML = `<span class="k">Link-Ziel:</span> ${esc(el.dataset.href)}`;
+    };
+    const hide = () => {
+      statusbar.innerHTML = `<span class="k">Tipp:</span> Zeige mit der Maus auf einen Link, um das echte Ziel zu sehen.`;
+    };
+    el.addEventListener("mouseenter", show);
+    el.addEventListener("mouseleave", hide);
+    el.addEventListener("focus", show);
+    el.addEventListener("blur", hide);
+    el.addEventListener("click", (e) => {
+      e.preventDefault();
+      show();
+    });
+    el.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); show(); }
+    });
+  });
+}
+
+function renderVerdictBar(m) {
+  const a = state.answers[m.id];
+  vbar.innerHTML = `
+    <p class="verdict-q">Wie bewertest du diese E-Mail?
+      <small>${a ? "Du kannst deine Antwort noch ändern." : "Entscheide dich, bevor du weiterliest."}</small>
+    </p>
+    <button class="vbtn${a === "p" ? " on" : ""}" data-v="p">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M8 1.8 14.6 13.4H1.4z"/><path d="M8 6.2v3.3M8 11.3h.01"/></svg>
+      Phishing
+    </button>
+    <button class="vbtn${a === "e" ? " on" : ""}" data-v="e">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
+        <path d="M3 8.4l3.2 3.2L13 4.8"/></svg>
+      Echt
+    </button>`;
+  vbar.querySelectorAll(".vbtn").forEach((b) => {
+    b.addEventListener("click", () => {
+      state.answers[m.id] = b.dataset.v;
+      renderVerdictBar(m);
+      renderProgress();
+      renderList();
+      const next = MAILS.find((x) => !state.answers[x.id]);
+      if (next && window.innerWidth > 992) select(next.id);
+    });
+  });
+}
+
+$("#back").addEventListener("click", () => { panes.dataset.view = "list"; });
+
+/* ---------- Screen 3 ---------- */
+function solve() {
+  if (answeredCount() < MAILS.length) return;
+  state.revealed = true;
+  app.classList.remove("on");
+  reveal.classList.add("on");
+  renderReveal();
+  window.scrollTo(0, 0);
+}
+$("#solve").addEventListener("click", solve);
+$$(".solveM").forEach((b) => b.addEventListener("click", solve));
+
+const GROUPS = [
+  { key: "obvious", name: "Plumpe Fälschungen", desc: "Falsche Domain, Standard-Anrede, Zeitdruck, Tippfehler." },
+  { key: "real",    name: "Echte E-Mails",       desc: "Legitime Nachrichten, die klingen wie Betrug." },
+  { key: "pro",     name: "Profi-Angriffe",      desc: "Echte Absenderdomains, fehlerfreies Deutsch, gekaperte Konten." }
+];
+
+const MERKSAETZE = [
+  "Links in Mails nicht benutzen – App öffnen oder Adresse selbst eintippen.",
+  "Zwei-Faktor oder Passkeys überall einschalten. Dann ist ein gestohlenes Passwort allein wertlos.",
+  "Codes, TANs und Passwörter gibt man niemandem – auch nicht dem Support.",
+  "Druck im Spiel? Anrufen, unter der Nummer, die du selbst kennst.",
+  "Reingefallen? Sofort Passwort ändern und Bescheid sagen."
+];
+
+function renderReveal() {
+  const correct = (m) => state.answers[m.id] === m.truth;
+  const total = MAILS.filter(correct).length;
+  const byGroup = {};
+  for (const g of GROUPS) {
+    const set = MAILS.filter((m) => m.group === g.key);
+    byGroup[g.key] = { ok: set.filter(correct).length, n: set.length };
+  }
+  const pro = byGroup.pro, obv = byGroup.obvious;
+
+  let headline, lede;
+  if (pro.ok <= 1 && obv.ok >= 2) {
+    headline = "Das Schulbuch-Phishing erkannt. Den echten Angriff nicht.";
+    lede = `Plumpe Fälschungen: ${obv.ok}/${obv.n}. Profi-Angriffe: ${pro.ok}/${pro.n}. Dieses Muster kommt bei fast allen heraus.`;
+  } else if (total >= 9) {
+    headline = "Fast alles richtig – und trotzdem kein Schutz.";
+    lede = "Du wusstest, dass du geprüft wirst, und konntest jedes Link-Ziel in Ruhe nachsehen. Im Alltag hast du nichts davon.";
+  } else if (total <= 4) {
+    headline = "So fühlt sich ein Angriff an, der funktioniert.";
+    lede = `${total} von 10. Die Lösung ist nicht, genauer hinzusehen.`;
+  } else {
+    headline = "Bei den Mails, die zählen, war es Raten.";
+    lede = `${total}/10 insgesamt – aber ${obv.ok}/${obv.n} bei den plumpen und ${pro.ok}/${pro.n} bei den Profi-Angriffen.`;
+  }
+
+  const d = state.pred - total;
+  const predNote = d > 1 ? `${d} zu optimistisch` : d < -1 ? `${Math.abs(d)} besser als gedacht` : "gut geschätzt";
+
+  reveal.querySelector(".wrap").innerHTML = `
+    <div class="verdict-head">
+      <p class="eyebrow">Auflösung</p>
+      <h1>${esc(headline)}</h1>
+      <p class="verdict-lede">${esc(lede)}</p>
+    </div>
+
+    <div class="scoreboard">
+      <div class="sb-cell">
+        <p class="lbl">Deine Prognose</p>
+        <p class="num">${state.pred}<em> / 10</em></p>
+      </div>
+      <div class="sb-cell hi">
+        <p class="lbl">Tatsächlich richtig</p>
+        <p class="num">${total}<em> / 10</em></p>
+        <p class="note">${esc(predNote)}</p>
+      </div>
+      <div class="sb-cell">
+        <p class="lbl">Profi-Angriffe erkannt</p>
+        <p class="num">${pro.ok}<em> / ${pro.n}</em></p>
+      </div>
+    </div>
+
+    <div class="breakdown">
+      <p class="bd-title">Wo die Fehler sitzen</p>
+      ${GROUPS.map((g) => {
+        const r = byGroup[g.key];
+        const okPct = (r.ok / r.n) * 100;
+        return `
+        <div class="bd-row">
+          <div>
+            <div class="bd-name">${esc(g.name)}</div>
+            <div class="bd-desc">${esc(g.desc)}</div>
+          </div>
+          <div class="bd-score">${r.ok} / ${r.n}</div>
+          <div class="bar"><i class="ok" style="width:${okPct}%"></i><i class="no" style="width:${100 - okPct}%"></i></div>
+        </div>`;
+      }).join("")}
+    </div>
+
+    <div class="mails-review">
+      <h2>Die zehn E-Mails</h2>
+      ${MAILS.map((m) => {
+        const ok = correct(m);
+        const lvlName = { 1: "offensichtlich", 2: "mittel", 3: "unerkennbar" }[m.level];
+        return `
+        <article class="rv">
+          <div class="rv-head">
+            <span class="rv-mark ${ok ? "ok" : "no"}" aria-hidden="true">${ok ? "✓" : "✕"}</span>
+            <span class="rv-subj">${esc(m.subject)}</span>
+            <span class="rv-tags">
+              <span class="tag truth-${m.truth}">${m.truth === "p" ? "Phishing" : "Echt"}</span>
+              <span class="tag lvl-${m.level}">${lvlName}</span>
+            </span>
+            <span class="rv-from">${esc(m.from)} &lt;${esc(m.addr)}&gt;</span>
+          </div>
+          <div class="rv-body">
+            ${ok ? "" : `<p class="rv-wrong">Du hattest „${state.answers[m.id] === "p" ? "Phishing" : "Echt"}“ geklickt.</p>`}
+            ${m.nothing
+              ? `<p class="nothing">Nichts. Mit bloßem Auge war hier nichts zu erkennen.</p>`
+              : `<ul>${m.why.map((w) => `<li>${w}</li>`).join("")}</ul>`}
+            ${m.kicker ? `<p class="rv-kicker">${m.kicker}</p>` : ""}
+          </div>
+        </article>`;
+      }).join("")}
+    </div>
+
+    <div class="rules">
+      <h2>Was wirklich hilft</h2>
+      ${MERKSAETZE.map((t, i) => `
+        <div class="rule">
+          <div class="n">${String(i + 1).padStart(2, "0")}</div>
+          <div class="h">${esc(t)}</div>
+        </div>`).join("")}
+    </div>
+
+    <div class="reveal-actions">
+      <button class="btn" id="again">Nochmal spielen</button>
+    </div>`;
+
+  $("#again").addEventListener("click", () => {
+    state.answers = {}; state.read = {}; state.sel = null; state.revealed = false;
+    reveal.classList.remove("on");
+    intro.style.display = "";
+    renderList(); renderProgress();
+    window.scrollTo(0, 0);
+  });
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+}
+
+renderList();
+renderProgress();
+</script>
+</body>
+</html>
